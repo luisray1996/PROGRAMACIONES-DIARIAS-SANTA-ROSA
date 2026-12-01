@@ -5,7 +5,7 @@ function fitPage(){fitMode=true;setZoom((matchMedia("(max-width:700px)").matches
 new ResizeObserver(()=>{if(d.open&&fitMode&&el("otPaper"))fitPage()}).observe(content);
 el('otHighlight').onchange=()=>content.classList.toggle('ot-clean',!el('otHighlight').checked);
 const toggleKey=k=>/^(sector[1-4]|especie[12]|uva\d|arandano\d|etapa\d|clima\d|cloroSi|cloroNo|hidrantes|check\d+_[01])$/.test(k);
-function syncMaquinaria(){const v=content.querySelector('[data-cell="maquinaria"]')?.textContent.trim()||"";el("otMaquinaria").value=["N","B.E"].includes(v)?v:"";}
+function syncMaquinaria(){const v=content.querySelector('[data-cell="maquinaria"]')?.textContent.trim()||"";el("otMaquinaria").value=["N","B.E","MANUAL","B.M","DRONE"].includes(v)?v:"";}
 el("otMaquinaria").addEventListener("change",()=>{const x=content.querySelector('[data-cell="maquinaria"]');if(!x)return;x.textContent=el("otMaquinaria").value;values.maquinaria=x.textContent;});
 function syncQuickChecks(){syncMaquinaria();el('otQuickChecks').querySelectorAll('[data-ot-check]').forEach(b=>{const x=content.querySelector('[data-cell="'+b.dataset.otCheck+'"]');b.checked=!!x?.textContent.trim();});}
 function markQuick(k,on){const x=content.querySelector('[data-cell="'+k+'"]');if(!x)return;x.textContent=on?'X':'';values[k]=x.textContent;x.setAttribute('aria-checked',String(on));}
