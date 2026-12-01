@@ -33,8 +33,12 @@ function roundHa(v){if(v===null||!Number.isFinite(v))return "";const d=Number(el
 function roundTotal(v){if(v===null||!Number.isFinite(v))return "";const d=Number(el("otTotalDecimals").value);return (Math.round((v+Number.EPSILON)*10**d)/10**d).toFixed(d);}
 const haManual=()=>el('otHaMode').value==='manual';
 const tankManual=()=>el('otTankMode').value==='manual';
-function updateProductCalc(){const auto=el('otCalcAuto').checked;for(const id of calcIds.slice(1))el(id).readOnly=auto;el('otTankDose').readOnly=auto&&!tankManual();el('otHaDose').readOnly=!haManual();const b=calcNum(el('otBaseDose').value),m=calcNum(el('otMojPick').value),n=calcNum(el('otDosePick').value);const tank=(!auto||tankManual())?calcNum(el('otTankDose').value):(b===null?null:b*capacity()/200);if(auto&&!tankManual())el('otTankDose').value=tankFmt(tank);if(!haManual())el('otHaDose').value=roundHa(tank===null||m===null?null:tank*m/capacity());if(auto)el('otTotalDose').value=roundTotal(tank===null||n===null?null:tank*n);}
+const specialAreaDose=name=>["MICROTHIOL SPECIAL","TREBEN 500 WP","UPPERCUT","SULFODIN 80% WG"].includes(String(name??"").trim().toUpperCase().replace(/\s+/g," "));
+const areaDoseTotal=(area,dose)=>{const a=calcNum(area),d=calcNum(dose);return a===null||d===null?null:a*d;};
+function updateProductCalc(){const auto=el('otCalcAuto').checked;for(const id of calcIds.slice(1))el(id).readOnly=auto;el('otTankDose').readOnly=auto&&!tankManual();el('otHaDose').readOnly=!haManual();const b=calcNum(el('otBaseDose').value),m=calcNum(el('otMojPick').value),n=calcNum(el('otDosePick').value);const tank=(!auto||tankManual())?calcNum(el('otTankDose').value):(b===null?null:b*capacity()/200);if(auto&&!tankManual())el('otTankDose').value=tankFmt(tank);if(!haManual())el('otHaDose').value=roundHa(tank===null||m===null?null:tank*m/capacity());if(auto)el('otTotalDose').value=roundTotal(specialAreaDose(el('otProductPick').value)?areaDoseTotal(el('otAreaPick').value,el('otHaDose').value):tank===null||n===null?null:tank*n);}
 el('otHaMode').onchange=updateProductCalc;
+el('otHaDose').addEventListener('input',()=>{if(specialAreaDose(el('otProductPick').value))updateProductCalc();});
+el('otProductPick').addEventListener('input',updateProductCalc);
 el('otTankMode').onchange=()=>{if(!tankManual())el('otCalcAuto').checked=true;updateProductCalc();};el('otTankDose').addEventListener('input',updateProductCalc);
 for(const id of ['otBaseDose','otDosePick','otMojPick','otAreaPick','otCuartelPick'])el(id).addEventListener('input',()=>queueMicrotask(updateProductCalc));el('otCalcAuto').onchange=updateProductCalc;
 let baseOriginal=null, baseFormatted=null;
@@ -43,7 +47,7 @@ el('otBaseDose').addEventListener('input',()=>{baseOriginal=calcNum(el('otBaseDo
 el('otBaseDecimals').onchange=roundBaseDose;
 el('otRoundBase').onclick=roundBaseDose;
 el('otTankDecimals').onchange=updateProductCalc;el('otRoundTank').onclick=()=>{if(el('otCalcAuto').checked&&!tankManual())updateProductCalc();else{const v=calcNum(el('otTankDose').value);if(v!==null)el('otTankDose').value=tankFmt(v);updateProductCalc();}};
-el('otHaDecimals').onchange=updateProductCalc;el('otRoundHa').onclick=()=>{if(!haManual())updateProductCalc();else{const v=calcNum(el('otHaDose').value);if(v!==null)el('otHaDose').value=roundHa(v);}};
+el('otHaDecimals').onchange=updateProductCalc;el('otRoundHa').onclick=()=>{if(!haManual())updateProductCalc();else{const v=calcNum(el('otHaDose').value);if(v!==null)el('otHaDose').value=roundHa(v);if(specialAreaDose(el('otProductPick').value))updateProductCalc();}};
 el('otTotalDecimals').onchange=updateProductCalc;el('otRoundTotal').onclick=()=>{if(el('otCalcAuto').checked)updateProductCalc();else{const v=calcNum(el('otTotalDose').value);if(v!==null)el('otTotalDose').value=roundTotal(v);}};
 function clearProductCalc(){el('otHaMode').value='auto';el('otTankMode').value='auto';baseOriginal=null;baseFormatted=null;for(const id of calcIds)el(id).value='';updateProductCalc();}
 el('otCapacity').addEventListener('change',()=>{const c=capacity();if(!(c>0)){alert('Ingresa una capacidad mayor que cero');el('otCapacity').value=values.M24||'2000';return;}values.M24=String(c);const cell=content.querySelector('[data-cell="M24"]');if(cell)cell.textContent=values.M24;manualOverrides.delete('D22');for(let r=25;r<=37;r++){if(values['tankMode'+r]==='auto')manualOverrides.delete('M'+r);if(values['haMode'+r]==='auto')manualOverrides.delete('J'+r);manualOverrides.delete('AD'+r);}recalc('M24');updateDosePick();});
@@ -64,7 +68,7 @@ const put=(k,v)=>{if(manualOverrides.has(k))return;values[k]=String(v??'');conte
 const moj=n('D21'),cap=capacity();
 for(let r=25;r<=37;r++){if(changed==='B'+r){const a=excelCatalog[String(values[changed]||'').trim().toUpperCase()];for(const k of ['E','S','T','U','AA','AC','AE'])put(k+r,a?.[k]??'');}if(changed==='G'+r)put('H'+r,excelAreas[String(values[changed]).trim()]??'');}
 const area=n('H25');const doses=manualOverrides.has('D22')?n('D22'):moj!==null&&area!==null&&moj>0&&area>0?Math.ceil((area*moj/cap)*10-1e-10)/10:null;put('D22',fmt(doses));
-for(let r=25;r<=37;r++){const active=String(values['B'+r]||'').trim()!=='';const l=n('L'+r),m=values['tankMode'+r]==='manual'||manualOverrides.has('M'+r)?n('M'+r):l===null?null:l*cap/200;const valid=active&&m!==null&&m>=0;put('M'+r,valid?tankFmt(m):'');if(values['haMode'+r]!=='manual')put('J'+r,valid&&moj!==null&&moj>0?roundHa(moj*m/cap):'');put('AD'+r,valid&&doses!==null?roundTotal(m*doses):'');for(const k of ['V','W'])put(k+r,active?values.C4:'');
+for(let r=25;r<=37;r++){const active=String(values['B'+r]||'').trim()!=='';const l=n('L'+r),m=values['tankMode'+r]==='manual'||manualOverrides.has('M'+r)?n('M'+r):l===null?null:l*cap/200;const valid=active&&m!==null&&m>=0;put('M'+r,valid?tankFmt(m):'');if(values['haMode'+r]!=='manual')put('J'+r,valid&&moj!==null&&moj>0?roundHa(moj*m/cap):'');put('AD'+r,specialAreaDose(values['B'+r])?roundTotal(areaDoseTotal(values['H'+r],values['J'+r])):valid&&doses!==null?roundTotal(m*doses):'');for(const k of ['V','W'])put(k+r,active?values.C4:'');
 // Confirmation is a proposed copy only; never overwrite manually entered actual data.
 
 }
@@ -145,7 +149,7 @@ massButton.onclick=()=>{
  const put=(k,v)=>{const e=content.querySelector('[data-cell="'+k+'"]');if(e){e.textContent=String(v??'');values[k]=e.textContent;manualOverrides.add(k);}};
  const dt=dateDisplay(date),area=String(a),dose=n.toFixed(2);
  put('C4',dt);put('D21',m);put('D22',dose);put('D23',el('otFenPick').value);put('obsOrden',el('otObsPick').value);
- for(const r of rows){const b=calcNum(get('L'+r)),tank=values['tankMode'+r]==='manual'?calcNum(get('M'+r)):b*capacity()/200,total=roundTotal(tank===null?null:tank*n),ha=values['haMode'+r]==='manual'?get('J'+r):roundHa(tank===null?null:tank*m/capacity()),l=r+30;
+ for(const r of rows){const b=calcNum(get('L'+r)),tank=values['tankMode'+r]==='manual'?calcNum(get('M'+r)):b*capacity()/200,ha=values['haMode'+r]==='manual'?get('J'+r):roundHa(tank===null?null:tank*m/capacity()),total=roundTotal(specialAreaDose(get('B'+r))?areaDoseTotal(area,ha):tank===null?null:tank*n),l=r+30;
  for(const [k,v] of Object.entries({G:c,H:area,M:tankFmt(tank),J:ha,AD:total,V:dt,W:dt}))put(k+r,v);
  for(const [k,v] of Object.entries({B:get('B'+r),E:get('E'+r),H:area,I:c,K:dt,L:dt,M:m,O:dose,P:total,Q:(Number(total)/a).toFixed(3)}))put(k+l,v);
  }
