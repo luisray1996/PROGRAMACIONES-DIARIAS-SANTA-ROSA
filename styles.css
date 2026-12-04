@@ -598,3 +598,7 @@
 #schedule .col-ingredient{min-width:150px;overflow-wrap:anywhere} #editForm .product-table td:nth-child(2) input{min-width:150px}
 @media(max-width:760px){#editor #productRows td:nth-child(2){grid-column:1/-1}#editor #productRows td:nth-child(2)::before{content:"Ingrediente activo"}}
 @media print{#schedule-print .col-ingredient{min-width:0!important;overflow-wrap:anywhere}}
+
+/* V126 */
+#schedule .col-maquina{min-width:85px;overflow-wrap:anywhere}
+@media print{#schedule-print .col-maquina{min-width:0!important;overflow-wrap:anywhere}}
